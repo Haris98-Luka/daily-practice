@@ -2,8 +2,10 @@ name: Daily Practice
 
 on:
   schedule:
-        - cron: "0 10 * * *"
+    - cron: "0 10 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
+
 permissions:
   contents: write
 
@@ -15,20 +17,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check if today is already done
+        id: check
+        run: |
+          if [ -d "Daily-Progress/$(date -u +%F)" ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "Today's folder already exists, skipping."
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Python
+        if: steps.check.outputs.done == 'false'
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
       - name: Generate tasks
+        if: steps.check.outputs.done == 'false'
         run: python generate_tasks.py
 
       - name: Configure Git
+        if: steps.check.outputs.done == 'false'
         run: |
           git config user.name "Haris Practice"
           git config user.email "280769345+Haris98-Luka@users.noreply.github.com"
 
       - name: Commit each task separately
+        if: steps.check.outputs.done == 'false'
         run: |
           git ls-files --others --modified --exclude-standard | while read -r file; do
             git add -- "$file"
@@ -36,4 +52,5 @@ jobs:
           done
 
       - name: Push changes
+        if: steps.check.outputs.done == 'false'
         run: git push
